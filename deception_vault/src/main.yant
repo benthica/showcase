@@ -1,0 +1,62 @@
+mod deception_vault
+
+// Air-gapped lure handler: compiler statically forbids real secret[T] params (E225)
+// and privileged capabilities like FS.*/Proc/KeyStore/FFI (E226)
+pub fn handle_suspicious_probe(challenge: str, nonce: u64, decoy_token: canary[str]) -> bool
+    uses [Deception.Alert, Deception.Tarpit]
+{
+    let _decoy: canary[str] = decoy_token
+    if !deception_pow_verify(challenge, nonce, 0) {
+        return false
+    }
+    deception_alert("ai-attacker-touched-canary-vault")
+    return true
+}
+
+pub fn test_honey_encryption_zero_oracle() -> unit
+    uses [Crypto.Rng]
+{
+    let salt: bytes[16] = csprng_bytes()
+    let nonce: bytes[24] = csprng_bytes()
+    let real_key: secret[bytes[32]] = crypto_kdf(secret("vault-master-pass"), salt, 16)
+    let attacker_key: secret[bytes[32]] = crypto_kdf(secret("guessed-pass-999"), salt, 16)
+
+    let sealed: str = honey_encrypt(real_key, nonce, "yant_vault_REAL_VAULT_SECRET")
+    let real_plain: str = honey_decrypt(real_key, nonce, sealed, "yant_vault_")
+    let decoy_plain: str = honey_decrypt(attacker_key, nonce, sealed, "yant_vault_")
+
+    // Real key decrypts exact secret; wrong key yields plausible decoy (no MAC oracle!)
+    assert_str_eq(real_plain, "yant_vault_REAL_VAULT_SECRET")
+    assert(str_starts_with(decoy_plain, "yant_vault_"))
+    assert(!str_eq(real_plain, decoy_plain))
+}
+
+fn bool_to_str(b: bool) -> str {
+    if b {
+        return "true"
+    }
+    return "false"
+}
+
+fn main() -> i64
+    uses [IO, Crypto.Rng, Deception.Alert, Deception.Tarpit]
+{
+    let salt: bytes[16] = csprng_bytes()
+    let nonce: bytes[24] = csprng_bytes()
+    let real_key: secret[bytes[32]] = crypto_kdf(secret("vault-master-pass"), salt, 16)
+    let attacker_key: secret[bytes[32]] = crypto_kdf(secret("wrong-guess"), salt, 16)
+
+    let sealed: str = honey_encrypt(real_key, nonce, "yant_vault_REAL_VAULT_SECRET")
+    let real_out: str = honey_decrypt(real_key, nonce, sealed, "yant_vault_")
+    let decoy_out: str = honey_decrypt(attacker_key, nonce, sealed, "yant_vault_")
+
+    print("=== Yant Honey Encryption & Canary Deception Vault ===")
+    print(str_concat("real_key_decrypt:     ", real_out))
+    print(str_concat("wrong_key_honey_out:  ", decoy_out))
+
+    // Wrap decoy as first-class canary[str] and trigger air-gapped lure handler
+    let trap: canary[str] = canary(decoy_out)
+    let alerted: bool = handle_suspicious_probe("vault-probe-01", 42, trap)
+    print(str_concat("lure_alert_fired:     ", bool_to_str(alerted)))
+    return 0
+}

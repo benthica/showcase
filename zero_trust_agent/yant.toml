@@ -1,0 +1,14 @@
+[package]
+name = "zero_trust_agent"
+version = "0.1.0"
+entry = "src/main.yant"
+
+[policy]
+allow = ["IO", "AI.Infer", "AI.Embed", "Human.Approve"]
+deny = ["Proc", "FS.Write", "FFI"]
+
+[ai]
+allow_models = ["llama3", "gemma3"]
+local_only = true
+max_tokens = 2048
+max_steps = 10
