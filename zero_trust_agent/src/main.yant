@@ -12,10 +12,26 @@ pub fn validate_action(raw: untrusted[str]) -> res[str, str] {
     return Ok(candidate)
 }
 
+// Pure integer contract function formally provable via `yant prove --emit-smt2`
+pub fn clamp_step_budget(step: i64, max_steps: i64) -> i64
+    pre max_steps >= 1
+    post (out) => out >= 0 && out <= max_steps
+{
+    if step < 0 { return 0 }
+    if step > max_steps { return max_steps }
+    return step
+}
+
+// Wrap validated AI output with a confidence score as probabilistic uncertain[str]
+pub fn assess_confidence(action: str, sim: f64) -> uncertain[str] {
+    return uncertain(action, sim)
+}
+
 pub fn run_bounded_agent(prompt: str, step: i64, max_steps: i64) -> str
     uses [AI.Infer("llama3"), AI.Embed("llama3"), Human.Approve]
 {
-    if !autonomy_budget_check(step, max_steps) {
+    let safe_step: i64 = clamp_step_budget(step, max_steps)
+    if !autonomy_budget_check(safe_step, max_steps) {
         return "STOPPED: autonomous step budget exceeded"
     }
 
@@ -30,14 +46,22 @@ pub fn run_bounded_agent(prompt: str, step: i64, max_steps: i64) -> str
                 return "REJECTED: embedding drift detected"
             }
 
-            // 3. Validate untrusted AI output before any privileged action
+            // 3. Validate untrusted AI output and wrap as probabilistic uncertain[str]
             match validate_action(raw_reply) {
                 Ok(safe_action) => {
-                    // 4. Risk-Tier 2 escalation for high-impact actions
-                    if human_approve("execute_agent_action", safe_action) {
-                        return str_concat("EXECUTED: ", safe_action)
+                    let assessed: uncertain[str] = assess_confidence(safe_action, sim)
+                    match settle(assessed, 0.80) {
+                        Some(confident_action) => {
+                            // 4. Risk-Tier 2 escalation for high-impact actions
+                            if human_approve("execute_agent_action", confident_action) {
+                                return str_concat("EXECUTED: ", confident_action)
+                            }
+                            return "DEFERRED: human declined approval"
+                        }
+                        None => {
+                            return "ESCALATED: AI confidence below 0.80 threshold"
+                        }
                     }
-                    return "DEFERRED: human declined approval"
                 }
                 Err(reason) => {
                     return str_concat("BLOCKED: ", reason)
@@ -63,6 +87,20 @@ pub fn test_accepts_clean_action() -> unit {
     match validate_action(good) {
         Ok(s) => { assert_str_eq(s, "deploy staging-v2") }
         Err(_) => { assert(false) }
+    }
+}
+
+pub fn test_uncertain_settle_gating() -> unit {
+    let hi: uncertain[str] = assess_confidence("deploy staging-v2.5.1", 0.95)
+    let lo: uncertain[str] = assess_confidence("rm -rf /tmp/prod", 0.35)
+    assert(confidence_of(hi) > 0.90)
+    match settle(hi, 0.80) {
+        Some(s) => { assert_str_eq(s, "deploy staging-v2.5.1") }
+        None => { assert(false) }
+    }
+    match settle(lo, 0.80) {
+        Some(_) => { assert(false) }
+        None => { assert(true) }
     }
 }
 

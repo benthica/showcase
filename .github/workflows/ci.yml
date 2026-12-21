@@ -17,11 +17,13 @@ jobs:
           git clone --depth 1 https://github.com/yantna/yant.git /tmp/yant
           cargo build --manifest-path /tmp/yant/Cargo.toml --release --locked
           echo "/tmp/yant/target/release" >> "$GITHUB_PATH"
-      - name: Verify & run zero_trust_agent
+      - name: Verify, prove & record/replay zero_trust_agent
         run: |
           yant check --manifest zero_trust_agent/yant.toml
           yant test --ai zero_trust_agent/src/main.yant
-          YANT_AI_MOCK="deploy staging-v2.4" YANT_AUTO_APPROVE=1 yant run --manifest zero_trust_agent/yant.toml
+          yant prove --emit-smt2 zero_trust_agent/src/main.yant
+          YANT_AI_MOCK="deploy staging-v2.5.1" YANT_AUTO_APPROVE=1 yant run --record /tmp/agent.ytrace zero_trust_agent/src/main.yant
+          YANT_AUTO_APPROVE=1 yant replay /tmp/agent.ytrace zero_trust_agent/src/main.yant
       - name: Verify & run deception_vault
         run: |
           yant check --manifest deception_vault/yant.toml
