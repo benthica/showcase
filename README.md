@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/showcase_banner.jpg" width="100%" alt="Yant Showcase — Zero-Trust Sandbox & Deception Vault">
+</p>
+
 # Yant Showcase
 
 Production-ready security and AI-native reference applications written in **[Yant](https://github.com/yantna/yant)** (`v2.5.1`).
