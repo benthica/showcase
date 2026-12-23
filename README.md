@@ -4,7 +4,7 @@
 
 # Isurus Showcase
 
-Production-ready security and AI-native reference applications written in **[Isurus](https://github.com/__ORG_ISURUSNA__/isurus)** (`v2.5.1`).
+Production-ready security and AI-native reference applications written in **[Isurus](https://github.com/benthica/isurus)** (`v2.5.1`).
 
 ## Apps
 
