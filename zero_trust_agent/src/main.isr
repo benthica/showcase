@@ -12,7 +12,7 @@ pub fn validate_action(raw: untrusted[str]) -> res[str, str] {
     return Ok(candidate)
 }
 
-// Pure integer contract function formally provable via `yant prove --emit-smt2`
+// Pure integer contract function formally provable via `isurus prove --emit-smt2`
 pub fn clamp_step_budget(step: i64, max_steps: i64) -> i64
     pre max_steps >= 1
     post (out) => out >= 0 && out <= max_steps

@@ -1,7 +1,7 @@
 [package]
 name = "deception_vault"
 version = "0.1.0"
-entry = "src/main.yant"
+entry = "src/main.isr"
 
 [policy]
 allow = ["IO", "Crypto.Rng", "Deception.Alert", "Deception.Tarpit"]

@@ -21,13 +21,13 @@ pub fn test_honey_encryption_zero_oracle() -> unit
     let real_key: secret[bytes[32]] = crypto_kdf(secret("vault-master-pass"), salt, 16)
     let attacker_key: secret[bytes[32]] = crypto_kdf(secret("guessed-pass-999"), salt, 16)
 
-    let sealed: str = honey_encrypt(real_key, nonce, "yant_vault_REAL_VAULT_SECRET")
-    let real_plain: str = honey_decrypt(real_key, nonce, sealed, "yant_vault_")
-    let decoy_plain: str = honey_decrypt(attacker_key, nonce, sealed, "yant_vault_")
+    let sealed: str = honey_encrypt(real_key, nonce, "isurus_vault_REAL_VAULT_SECRET")
+    let real_plain: str = honey_decrypt(real_key, nonce, sealed, "isurus_vault_")
+    let decoy_plain: str = honey_decrypt(attacker_key, nonce, sealed, "isurus_vault_")
 
     // Real key decrypts exact secret; wrong key yields plausible decoy (no MAC oracle!)
-    assert_str_eq(real_plain, "yant_vault_REAL_VAULT_SECRET")
-    assert(str_starts_with(decoy_plain, "yant_vault_"))
+    assert_str_eq(real_plain, "isurus_vault_REAL_VAULT_SECRET")
+    assert(str_starts_with(decoy_plain, "isurus_vault_"))
     assert(!str_eq(real_plain, decoy_plain))
 }
 
@@ -46,11 +46,11 @@ fn main() -> i64
     let real_key: secret[bytes[32]] = crypto_kdf(secret("vault-master-pass"), salt, 16)
     let attacker_key: secret[bytes[32]] = crypto_kdf(secret("wrong-guess"), salt, 16)
 
-    let sealed: str = honey_encrypt(real_key, nonce, "yant_vault_REAL_VAULT_SECRET")
-    let real_out: str = honey_decrypt(real_key, nonce, sealed, "yant_vault_")
-    let decoy_out: str = honey_decrypt(attacker_key, nonce, sealed, "yant_vault_")
+    let sealed: str = honey_encrypt(real_key, nonce, "isurus_vault_REAL_VAULT_SECRET")
+    let real_out: str = honey_decrypt(real_key, nonce, sealed, "isurus_vault_")
+    let decoy_out: str = honey_decrypt(attacker_key, nonce, sealed, "isurus_vault_")
 
-    print("=== Yant Honey Encryption & Canary Deception Vault ===")
+    print("=== Isurus Honey Encryption & Canary Deception Vault ===")
     print(str_concat("real_key_decrypt:     ", real_out))
     print(str_concat("wrong_key_honey_out:  ", decoy_out))
 
