@@ -3,29 +3,45 @@ name: CI
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - 'docs/**'
+      - 'assets/**'
+      - '**.md'
+      - 'LICENSE'
   pull_request:
     branches: [ main ]
+    paths-ignore:
+      - 'docs/**'
+      - 'assets/**'
+      - '**.md'
+      - 'LICENSE'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify-showcase:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Build Yant compiler from benthica/yant
-        run: |
-          git clone --depth 1 https://github.com/benthica/yant.git /tmp/yant
-          cargo build --manifest-path /tmp/yant/Cargo.toml --release --locked
-          echo "/tmp/yant/target/release" >> "$GITHUB_PATH"
+      - uses: benthica/setup-isurus@main
+        with:
+          version: latest
       - name: Verify, prove & record/replay zero_trust_agent
         run: |
-          yant check --manifest zero_trust_agent/yant.toml
-          yant test --ai zero_trust_agent/src/main.yant
-          yant prove --emit-smt2 zero_trust_agent/src/main.yant
-          YANT_AI_MOCK="deploy staging-v2.5.1" YANT_AUTO_APPROVE=1 yant run --record /tmp/agent.ytrace zero_trust_agent/src/main.yant
-          YANT_AUTO_APPROVE=1 yant replay /tmp/agent.ytrace zero_trust_agent/src/main.yant
+          isurus check --manifest zero_trust_agent/isurus.toml
+          isurus test --ai zero_trust_agent/src/main.isr
+          isurus prove --emit-smt2 zero_trust_agent/src/main.isr
+          ISURUS_AI_MOCK="deploy staging-v2.5.1" ISURUS_AUTO_APPROVE=1 isurus run --record /tmp/agent.ytrace zero_trust_agent/src/main.isr
+          ISURUS_AUTO_APPROVE=1 isurus replay /tmp/agent.ytrace zero_trust_agent/src/main.isr
       - name: Verify & run deception_vault
         run: |
-          yant check --manifest deception_vault/yant.toml
-          yant test --ai deception_vault/src/main.yant
-          yant run --manifest deception_vault/yant.toml
+          isurus check --manifest deception_vault/isurus.toml
+          isurus test --ai deception_vault/src/main.isr
+          isurus run --manifest deception_vault/isurus.toml
