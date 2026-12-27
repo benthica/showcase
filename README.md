@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/showcase_banner.jpg" width="100%" alt="Isurus Showcase — Zero-Trust Sandbox & Deception Vault">
+  <img src="assets/brand/banner.jpg" width="100%" alt="Isurus Showcase — Zero-Trust Sandbox & Deception Vault">
 </p>
 
 # Isurus Showcase
